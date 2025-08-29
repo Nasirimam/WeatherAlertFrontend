@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              sky: {
+                50: "#f0f9ff",
+                100: "#e0f2fe",
+                200: "#bae6fd",
+                300: "#7dd3fc",
+                400: "#38bdf8",
+                500: "#0ea5e9",
+                600: "#0284c7",
+                700: "#0369a1",
+                800: "#075985",
+                900: "#0c4a6e",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+
+      body {
+        font-family: "Poppins", sans-serif;
+        background: linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%);
+        min-height: 100vh;
+      }
+
+      .weather-card {
+        background: linear-gradient(
+          120deg,
+          rgba(255, 255, 255, 0.7) 0%,
+          rgba(255, 255, 255, 0.4) 100%
+        );
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+      }
+
+      .weather-icon {
+        font-size: 3rem;
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        -webkit-background-clip: text;
+        background-clip: "";
+        -webkit-text-fill-color: transparent;
+      }
+
+      .info-card {
+        background: rgba(255, 255, 255, 0.5);
+        border-radius: 12px;
+        padding: 12px;
+        transition: all 0.3s ease;
+      }
+
+      .info-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.8);
+      }
+
+      .refresh-btn {
+        transition: all 0.3s ease;
+      }
+
+      .refresh-btn:hover {
+        transform: rotate(20deg);
+      }
+
+      .notify-btn.active {
+        box-shadow: 0 0 15px rgba(72, 187, 120, 0.6);
+      }
+
+      .animate-pulse {
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .fade-in {
+        animation: fadeIn 1s ease-in;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .rotate-180 {
+        transform: rotate(180deg);
+        transition: transform 0.5s ease;
+      }
+      
+      .countdown-timer {
+        font-size: 0.8rem;
+        color: #0369a1;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex items-center justify-center p-4">
+    <div class="weather-card p-8 rounded-2xl w-full max-w-md">
+      <h2
+        class="text-3xl font-bold text-center text-sky-800 mb-2 flex justify-center items-center"
+      >
+        <i class="fas fa-cloud-sun mr-3"></i> Weather Dashboard
+      </h2>
+      <p class="text-center text-sky-600 mb-6">
+        Your personal weather assistant
+      </p>
+
+      <div id="weatherCard" class="hidden space-y-4 fade-in">
+        <div class="flex justify-between items-center">
+          <h3 id="locationName" class="text-xl font-semibold text-sky-800"></h3>
+          <div id="weatherIcon" class="weather-icon">
+            <i class="fas fa-sun"></i>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mt-4">
+          <div class="info-card flex flex-col items-center">
+            <div class="text-sky-700 mb-1">
+              <i class="fas fa-temperature-high"></i> Temperature
+            </div>
+            <div id="temp" class="text-2xl font-bold text-sky-800"></div>
+            <div class="text-xs text-sky-600">°C</div>
+          </div>
+
+          <div class="info-card flex flex-col items-center">
+            <div class="text-sky-700 mb-1">
+              <i class="fas fa-cloud-rain"></i> Condition
+            </div>
+            <div
+              id="condition"
+              class="text-lg font-semibold text-sky-800 text-center"
+            ></div>
+          </div>
+
+          <div class="info-card flex flex-col items-center">
+            <div class="text-sky-700 mb-1">
+              <i class="fas fa-tint"></i> Humidity
+            </div>
+            <div id="humidity" class="text-2xl font-bold text-sky-800"></div>
+            <div class="text-xs text-sky-600">%</div>
+          </div>
+
+          <div class="info-card flex flex-col items-center">
+            <div class="text-sky-700 mb-1">
+              <i class="fas fa-wind"></i> Wind
+            </div>
+            <div id="wind" class="text-2xl font-bold text-sky-800"></div>
+            <div class="text-xs text-sky-600">kph</div>
+          </div>
+        </div>
+        
+        <div id="autoUpdateStatus" class="text-center text-sky-600 text-sm mt-4 hidden">
+          <i class="fas fa-sync-alt mr-1"></i> Auto-update in: <span id="countdown">10:00</span>
+        </div>
+      </div>
+
+      <div class="mt-8 flex items-center justify-between">
+        <button
+          id="refreshWeather"
+          class="refresh-btn bg-sky-500 text-white px-5 py-3 rounded-xl hover:bg-sky-600 transition flex items-center"
+        >
+          <i class="fas fa-sync-alt mr-2"></i> Refresh
+        </button>
+
+        <button
+          id="notifyToggle"
+          class="notify-btn bg-emerald-400 text-white px-5 py-3 rounded-xl hover:bg-emerald-500 transition flex items-center"
+        >
+          <i class="fas fa-bell mr-2"></i> Notify Me
+        </button>
+      </div>
+
+      <div
+        id="alertBox"
+        class="hidden mt-6 p-4 rounded-xl text-white text-center"
+      ></div>
+
+      <div class="mt-8 text-center text-sky-600 text-sm">
+        <p>Powered by WeatherAPI.com</p>
+      </div>
+    </div>
+
+    <script>
+      const API_KEY = "3e08438113984223a30151820252808"; // from weatherapi.com
+      let weatherCheckInterval;
+      let countdownInterval;
+      const CHECK_INTERVAL = 3600000; // Check every 10 minutes (600000 ms)
+
+      function showAlert(msg, color) {
+        const box = document.getElementById("alertBox");
+        box.innerText = msg;
+        box.className = `mt-6 p-4 rounded-xl text-white text-center fade-in ${color}`;
+        box.classList.remove("hidden");
+        setTimeout(() => box.classList.add("hidden"), 5000);
+      }
+
+      function setWeatherIcon(condition) {
+        const iconElement = document.getElementById("weatherIcon");
+        condition = condition.toLowerCase();
+
+        if (condition.includes("sun") || condition.includes("clear")) {
+          iconElement.innerHTML = '<i class="fas fa-sun"></i>';
+        } else if (condition.includes("cloud")) {
+          iconElement.innerHTML = '<i class="fas fa-cloud"></i>';
+        } else if (
+          condition.includes("rain") ||
+          condition.includes("drizzle")
+        ) {
+          iconElement.innerHTML = '<i class="fas fa-cloud-rain"></i>';
+        } else if (
+          condition.includes("thunder") ||
+          condition.includes("storm")
+        ) {
+          iconElement.innerHTML = '<i class="fas fa-bolt"></i>';
+        } else if (condition.includes("snow") || condition.includes("ice")) {
+          iconElement.innerHTML = '<i class="fas fa-snowflake"></i>';
+        } else if (condition.includes("fog") || condition.includes("mist")) {
+          iconElement.innerHTML = '<i class="fas fa-smog"></i>';
+        } else {
+          iconElement.innerHTML = '<i class="fas fa-cloud"></i>';
+        }
+      }
+
+      // Function to send automated weather alerts via WhatsApp
+      function sendWeatherAlert(message) {
+        const phone = localStorage.getItem("userPhone");
+        const notifyEnabled = localStorage.getItem("notifyEnabled") === "true";
+
+        if (!notifyEnabled || !phone) {
+          console.log("Notifications disabled or phone number not set");
+          return;
+        }
+
+        // Call backend Twilio API to send WhatsApp message
+        fetch("https://weatheralertbackend.onrender.com/sendalert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, message }),
+        })
+          .then((res) => res.json())
+          .then((data) => console.log("Auto-alert sent:", data))
+          .catch((err) => console.error("Auto-alert error:", err));
+      }
+
+      // Function to send regular weather updates
+      function sendRegularWeatherUpdate(weatherData) {
+        const phone = localStorage.getItem("userPhone");
+        const notifyEnabled = localStorage.getItem("notifyEnabled") === "true";
+
+        if (!notifyEnabled || !phone) {
+          console.log("Notifications disabled or phone number not set");
+          return;
+        }
+
+        const message = `🌤️ Weather Update for ${weatherData.location.name}, ${weatherData.location.country}:
+        - Temperature: ${weatherData.current.temp_c}°C
+        - Condition: ${weatherData.current.condition.text}
+        - Humidity: ${weatherData.current.humidity}%
+        - Wind: ${weatherData.current.wind_kph} kph`;
+
+        // Call backend Twilio API to send WhatsApp message
+        fetch("https://weatheralertbackend.onrender.com/sendalert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, message }),
+        })
+          .then((res) => res.json())
+          .then((data) => console.log("Regular update sent:", data))
+          .catch((err) => console.error("Regular update error:", err));
+      }
+
+      // Start countdown timer for next update
+      function startCountdown() {
+        let timeLeft = CHECK_INTERVAL / 1000; // Convert to seconds
+        const countdownElement = document.getElementById("countdown");
+        const autoUpdateStatus = document.getElementById("autoUpdateStatus");
+        
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+        }
+        
+        autoUpdateStatus.classList.remove("hidden");
+        
+        countdownInterval = setInterval(() => {
+          timeLeft--;
+          
+          const minutes = Math.floor(timeLeft / 60);
+          const seconds = timeLeft % 60;
+          
+          countdownElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          
+          if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            autoUpdateStatus.classList.add("hidden");
+          }
+        }, 1000);
+      }
+
+      async function checkWeather(lat, lon, isAutoCheck = false) {
+        try {
+          if (!isAutoCheck) {
+            // Show loading state only for manual checks
+            document.getElementById("weatherCard").classList.add("hidden");
+          }
+
+          const res = await fetch(
+            `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${lat},${lon}`
+          );
+          const data = await res.json();
+
+          // Show in UI
+          document.getElementById("weatherCard").classList.remove("hidden");
+          document.getElementById(
+            "locationName"
+          ).innerText = `${data.location.name}, ${data.location.country}`;
+          document.getElementById("temp").innerText = data.current.temp_c;
+          document.getElementById("condition").innerText =
+            data.current.condition.text;
+          document.getElementById("humidity").innerText = data.current.humidity;
+          document.getElementById("wind").innerText = data.current.wind_kph;
+
+          // Set appropriate weather icon
+          setWeatherIcon(data.current.condition.text);
+
+          // Weather alerts check and automatic notifications
+          const lastWeather = JSON.parse(localStorage.getItem("lastWeather"));
+          const currentWeather = {
+            temp: data.current.temp_c,
+            condition: data.current.condition.text,
+            wind: data.current.wind_kph,
+            location: `${data.location.name}, ${data.location.country}`,
+          };
+
+          // If this is an automatic check and notifications are enabled, send update
+          const notifyEnabled = localStorage.getItem("notifyEnabled") === "true";
+          if (isAutoCheck && notifyEnabled) {
+            sendRegularWeatherUpdate(data);
+          }
+
+          if (lastWeather) {
+            // Check for significant temperature change (>5°C)
+            if (Math.abs(currentWeather.temp - lastWeather.temp) > 5) {
+              const tempMsg = `🌡️ Temperature alert for ${currentWeather.location}: Changed from ${lastWeather.temp}°C to ${currentWeather.temp}°C`;
+              showAlert(
+                "⚠️ Major temperature change detected!",
+                "bg-amber-500"
+              );
+              sendWeatherAlert(tempMsg);
+            }
+
+            // Check for weather condition change
+            if (currentWeather.condition !== lastWeather.condition) {
+              const conditionMsg = `🌤️ Weather alert for ${currentWeather.location}: Changed from ${lastWeather.condition} to ${currentWeather.condition}`;
+              showAlert(
+                `⚠️ Weather changed: Now it's ${currentWeather.condition}`,
+                "bg-red-500"
+              );
+              sendWeatherAlert(conditionMsg);
+            }
+
+            // Check for significant wind speed change (>10 kph)
+            if (Math.abs(currentWeather.wind - lastWeather.wind) > 10) {
+              const windMsg = `💨 Wind alert for ${currentWeather.location}: Wind speed changed from ${lastWeather.wind} kph to ${currentWeather.wind} kph`;
+              showAlert("⚠️ Significant wind change detected!", "bg-blue-500");
+              sendWeatherAlert(windMsg);
+            }
+          }
+
+          localStorage.setItem("lastWeather", JSON.stringify(currentWeather));
+          
+          // Start countdown for next update if notifications are enabled
+          if (notifyEnabled) {
+            startCountdown();
+          }
+        } catch (err) {
+          if (!isAutoCheck) {
+            showAlert(
+              "Error fetching weather data. Please try again.",
+              "bg-red-600"
+            );
+          }
+          console.error("Weather fetch error:", err);
+        }
+      }
+
+      // Set up automatic weather checking
+      function setupAutoWeatherCheck() {
+        const loc = JSON.parse(localStorage.getItem("userLocation"));
+        const notifyEnabled = localStorage.getItem("notifyEnabled") === "true";
+
+        // Clear any existing interval
+        if (weatherCheckInterval) {
+          clearInterval(weatherCheckInterval);
+        }
+        
+        // Clear any existing countdown
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+        }
+
+        // Hide countdown if notifications are disabled
+        if (!notifyEnabled) {
+          document.getElementById("autoUpdateStatus").classList.add("hidden");
+        }
+
+        // Set up new interval if notifications are enabled
+        if (notifyEnabled && loc) {
+          // Do an immediate check
+          checkWeather(loc.lat, loc.lon, true);
+          
+          // Set up interval for future checks (every 10 minutes)
+          weatherCheckInterval = setInterval(() => {
+            checkWeather(loc.lat, loc.lon, true);
+          }, CHECK_INTERVAL);
+
+          console.log("Automatic weather checking enabled (10 minute intervals)");
+        }
+      }
+
+      // 🔔 Toggle Notifications + send WhatsApp alert
+      document.getElementById("notifyToggle").addEventListener("click", () => {
+        const enabled = localStorage.getItem("notifyEnabled") === "true";
+        const newStatus = !enabled;
+        localStorage.setItem("notifyEnabled", newStatus);
+
+        const phone = localStorage.getItem("userPhone");
+        const message = newStatus
+          ? "✅ Weather alerts have been ENABLED for your number. You'll receive notifications every 10 minutes and for significant weather changes."
+          : "❌ Weather alerts have been DISABLED for your number.";
+
+        // Call backend Twilio API
+        fetch("https://weatheralertbackend.onrender.com/sendalert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, message }),
+        })
+          .then((res) => res.json())
+          .then((data) => console.log("Twilio Response:", data))
+          .catch((err) => console.error("Twilio Error:", err));
+
+        showAlert(message, newStatus ? "bg-emerald-600" : "bg-red-600");
+
+        // Update button text and style
+        const button = document.getElementById("notifyToggle");
+        button.innerHTML = newStatus
+          ? '<i class="fas fa-bell-slash mr-2"></i> Notifications ON'
+          : '<i class="fas fa-bell mr-2"></i> Notifications OFF';
+
+        if (newStatus) {
+          button.classList.add("active", "animate-pulse");
+          // Set up automatic checking when notifications are enabled
+          setupAutoWeatherCheck();
+        } else {
+          button.classList.remove("active", "animate-pulse");
+          // Clear interval when notifications are disabled
+          if (weatherCheckInterval) {
+            clearInterval(weatherCheckInterval);
+            weatherCheckInterval = null;
+          }
+          if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+          }
+          document.getElementById("autoUpdateStatus").classList.add("hidden");
+        }
+      });
+
+      // 🔄 Refresh button
+      document
+        .getElementById("refreshWeather")
+        .addEventListener("click", () => {
+          // Add rotation animation
+          const button = document.getElementById("refreshWeather");
+          button.classList.add("rotate-180");
+          setTimeout(() => button.classList.remove("rotate-180"), 500);
+
+          const loc = JSON.parse(localStorage.getItem("userLocation"));
+          if (loc) checkWeather(loc.lat, loc.lon);
+        });
+
+      // Auto load weather on page load
+      window.onload = () => {
+        const phone = localStorage.getItem("userPhone");
+        const loc = JSON.parse(localStorage.getItem("userLocation"));
+
+        if (!phone || !loc) {
+          // redirect back if not logged in
+          window.location.href = "login.html";
+        } else {
+          checkWeather(loc.lat, loc.lon);
+
+          // Set button text correctly
+          const enabled = localStorage.getItem("notifyEnabled") === "true";
+          const button = document.getElementById("notifyToggle");
+          button.innerHTML = enabled
+            ? '<i class="fas fa-bell-slash mr-2"></i> Notifications ON'
+            : '<i class="fas fa-bell mr-2"></i> Notifications OFF';
+
+          if (enabled) {
+            button.classList.add("active", "animate-pulse");
+            // Set up automatic checking if notifications are enabled
+            setupAutoWeatherCheck();
+          }
+        }
+      };
+    </script>
+  </body>
+</html>
